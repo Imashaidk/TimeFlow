@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TimeFlow — Premium Work & Time Manager</title>
+  <meta name="description" content="Control your schedule, beat procrastination, and organize tasks with the Eisenhower matrix, Kanban, calendar, and Pomodoro focus modules.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons (CDN) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Chart.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Style Sheet -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- App Container -->
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <i data-lucide="activity"></i>
+        </div>
+        <span class="brand-name">TimeFlow</span>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard" id="nav-dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="kanban" id="nav-kanban">
+          <i data-lucide="kanban"></i>
+          <span>Kanban Board</span>
+        </button>
+        <button class="nav-item" data-view="matrix" id="nav-matrix">
+          <i data-lucide="grid"></i>
+          <span>Prioritizer (Matrix)</span>
+        </button>
+        <button class="nav-item" data-view="calendar" id="nav-calendar">
+          <i data-lucide="calendar"></i>
+          <span>Calendar</span>
+        </button>
+        <button class="nav-item" data-view="analytics" id="nav-analytics">
+          <i data-lucide="bar-chart-2"></i>
+          <span>Analytics</span>
+        </button>
+      </nav>
+      
+      <!-- Mini Pomodoro Module Widget -->
+      <div class="sidebar-widget pomodoro-widget" id="sidebar-pomodoro-widget">
+        <div class="widget-header">
+          <span class="widget-title"><i data-lucide="timer" class="widget-icon"></i>Focus Flow</span>
+          <span class="pomodoro-mode-badge" id="pomo-mode-badge">Work</span>
+        </div>
+        <div class="timer-display" id="pomo-timer-display">25:00</div>
+        <div class="timer-progress-bar">
+          <div class="timer-progress" id="pomo-timer-progress" style="width: 100%;"></div>
+        </div>
+        <div class="timer-controls">
+          <button class="btn-icon" id="pomo-toggle-btn" title="Start/Pause Timer">
+            <i data-lucide="play" id="pomo-play-icon"></i>
+          </button>
+          <button class="btn-icon" id="pomo-skip-btn" title="Skip Session">
+            <i data-lucide="skip-forward"></i>
+          </button>
+          <button class="btn-icon" id="pomo-reset-btn" title="Reset Timer">
+            <i data-lucide="rotate-ccw"></i>
+          </button>
+        </div>
+        <div class="timer-active-task" id="pomo-active-task-container">
+          <span class="active-task-label">Active Task:</span>
+          <span class="active-task-name" id="pomo-active-task-name">No active task</span>
+        </div>
+      </div>
+      
+      <!-- Theme & Profile Panel -->
+      <div class="sidebar-footer">
+        <button class="theme-toggle-btn" id="theme-toggle-btn" title="Toggle Theme">
+          <i data-lucide="sun" class="sun-icon"></i>
+          <i data-lucide="moon" class="moon-icon"></i>
+          <span id="theme-text">Light Mode</span>
+        </button>
+      </div>
+    </aside>
+    
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Bar / Header -->
+      <header class="app-header">
+        <div class="header-left">
+          <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Toggle Sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="quick-capture-container">
+            <i data-lucide="zap" class="capture-icon"></i>
+            <input type="text" id="quick-capture-input" placeholder="Quick capture task... (Press Enter to save)" aria-label="Quick capture task">
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <!-- Notification Bell -->
+          <div class="notifications-dropdown-container">
+            <button class="header-action-btn" id="notifications-bell-btn" title="Notifications">
+              <i data-lucide="bell"></i>
+              <span class="badge" id="notification-badge" style="display: none;">0</span>
+            </button>
+            <div class="notifications-dropdown" id="notifications-dropdown-menu">
+              <div class="dropdown-header">
+                <h3>Notifications</h3>
+                <button class="btn-text" id="clear-notifications-btn">Clear All</button>
+              </div>
+              <div class="notifications-list" id="notifications-list-container">
+                <div class="empty-state">No new notifications. All clear!</div>
+              </div>
+            </div>
+          </div>
+          
+          <button class="btn btn-primary" id="global-add-task-btn">
+            <i data-lucide="plus"></i>
+            <span>Add Task</span>
+          </button>
+        </div>
+      </header>
+      
+      <!-- View Content Slot -->
+      <section class="view-container" id="view-viewport">
+        
+        <!-- View: Dashboard (Home) -->
+        <div class="view-pane active" id="view-dashboard">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Welcome to TimeFlow</h1>
+              <p class="view-subtitle" id="dashboard-date-greeting">Good evening. Let's make today highly productive.</p>
+            </div>
+            <div class="dashboard-stats-overview">
+              <div class="stat-card-mini">
+                <span class="label">Completion</span>
+                <span class="value" id="mini-stat-completion">0%</span>
+              </div>
+              <div class="stat-card-mini warning">
+                <span class="label">Near Deadline</span>
+                <span class="value" id="mini-stat-near-deadline">0</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="dashboard-grid">
+            <!-- Left Column: Core Actions -->
+            <div class="dashboard-main-col">
+              <!-- Today's Focus Card -->
+              <div class="glass-card today-focus-card">
+                <div class="card-header">
+                  <h2 class="card-title"><i data-lucide="target" class="title-icon color-primary"></i>Today's Focus</h2>
+                  <span class="card-badge color-cyan" id="focus-completed-count">0/0 Tasks</span>
+                </div>
+                <div class="card-body">
+                  <div class="focus-list" id="dashboard-focus-list">
+                    <!-- Dynamic rendering of high priority / today's tasks -->
+                    <div class="empty-state py-4">
+                      <i data-lucide="check-circle-2" class="empty-icon"></i>
+                      <p>Your path is clear! Add or schedule tasks to focus on them today.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Eisenhower Matrix Quick Preview -->
+              <div class="glass-card matrix-preview-card">
+                <div class="card-header">
+                  <h2 class="card-title"><i data-lucide="layout-grid" class="title-icon color-violet"></i>Prioritization Matrix</h2>
+                  <button class="btn-text" data-go-view="matrix">Go to Matrix <i data-lucide="arrow-right"></i></button>
+                </div>
+                <div class="card-body">
+                  <div class="matrix-preview-grid">
+                    <div class="matrix-preview-cell urgent-important">
+                      <span class="cell-label">Do First</span>
+                      <span class="cell-count" id="matrix-count-q1">0</span>
+                    </div>
+                    <div class="matrix-preview-cell nonurgent-important">
+                      <span class="cell-label">Schedule</span>
+                      <span class="cell-count" id="matrix-count-q2">0</span>
+                    </div>
+                    <div class="matrix-preview-cell urgent-nonimportant">
+                      <span class="cell-label">Delegate</span>
+                      <span class="cell-count" id="matrix-count-q3">0</span>
+                    </div>
+                    <div class="matrix-preview-cell nonurgent-nonimportant">
+                      <span class="cell-label">Eliminate</span>
+                      <span class="cell-count" id="matrix-count-q4">0</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Right Column: Sidebar Widgets inside Dashboard -->
+            <div class="dashboard-side-col">
+              <!-- Quick Stats Summary -->
+              <div class="glass-card stats-summary-card">
+                <div class="card-header">
+                  <h2 class="card-title"><i data-lucide="trending-up" class="title-icon"></i>Summary Metrics</h2>
+                </div>
+                <div class="card-body stats-summary-grid">
+                  <div class="metric-box">
+                    <span class="metric-value" id="stats-total-created">0</span>
+                    <span class="metric-label">Total Tasks</span>
+                  </div>
+                  <div class="metric-box">
+                    <span class="metric-value color-green" id="stats-total-completed">0</span>
+                    <span class="metric-label">Completed</span>
+                  </div>
+                  <div class="metric-box">
+                    <span class="metric-value color-orange" id="stats-total-pending">0</span>
+                    <span class="metric-label">Pending</span>
+                  </div>
+                  <div class="metric-box">
+                    <span class="metric-value color-violet" id="stats-focus-minutes">0h</span>
+                    <span class="metric-label">Focus Time</span>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Procrastination Warnings & Near Deadlines -->
+              <div class="glass-card alerts-card">
+                <div class="card-header">
+                  <h2 class="card-title"><i data-lucide="alert-triangle" class="title-icon color-red"></i>Urgent Reminders</h2>
+                </div>
+                <div class="card-body" id="dashboard-reminders-list">
+                  <div class="empty-state py-2">
+                    <p>No urgent deadlines approaching. Nice job staying ahead!</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- View: Kanban Board -->
+        <div class="view-pane" id="view-kanban">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Workflow Kanban</h1>
+              <p class="view-subtitle">Organize tasks and track progress visually.</p>
+            </div>
+          </div>
+          
+          <div class="kanban-container">
+            <!-- Column 1: Todo / Backlog -->
+            <div class="kanban-column" data-status="todo">
+              <div class="kanban-column-header">
+                <div class="header-left">
+                  <span class="column-dot color-grey"></span>
+                  <h3 class="column-title">To Do</h3>
+                  <span class="column-count" id="count-kanban-todo">0</span>
+                </div>
+                <button class="btn-icon add-task-column-btn" data-status="todo" title="Add task to column">
+                  <i data-lucide="plus"></i>
+                </button>
+              </div>
+              <div class="kanban-cards-container" id="kanban-todo-list">
+                <!-- Cards will render dynamically -->
+              </div>
+            </div>
+            
+            <!-- Column 2: In Progress -->
+            <div class="kanban-column" data-status="in-progress">
+              <div class="kanban-column-header">
+                <div class="header-left">
+                  <span class="column-dot color-blue"></span>
+                  <h3 class="column-title">In Progress</h3>
+                  <span class="column-count" id="count-kanban-progress">0</span>
+                </div>
+                <button class="btn-icon add-task-column-btn" data-status="in-progress" title="Add task to column">
+                  <i data-lucide="plus"></i>
+                </button>
+              </div>
+              <div class="kanban-cards-container" id="kanban-progress-list">
+                <!-- Cards will render dynamically -->
+              </div>
+            </div>
+            
+            <!-- Column 3: Review -->
+            <div class="kanban-column" data-status="review">
+              <div class="kanban-column-header">
+                <div class="header-left">
+                  <span class="column-dot color-orange"></span>
+                  <h3 class="column-title">Review</h3>
+                  <span class="column-count" id="count-kanban-review">0</span>
+                </div>
+                <button class="btn-icon add-task-column-btn" data-status="review" title="Add task to column">
+                  <i data-lucide="plus"></i>
+                </button>
+              </div>
+              <div class="kanban-cards-container" id="kanban-review-list">
+                <!-- Cards will render dynamically -->
+              </div>
+            </div>
+            
+            <!-- Column 4: Completed -->
+            <div class="kanban-column" data-status="completed">
+              <div class="kanban-column-header">
+                <div class="header-left">
+                  <span class="column-dot color-green"></span>
+                  <h3 class="column-title">Completed</h3>
+                  <span class="column-count" id="count-kanban-completed">0</span>
+                </div>
+              </div>
+              <div class="kanban-cards-container" id="kanban-completed-list">
+                <!-- Cards will render dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- View: Eisenhower Matrix -->
+        <div class="view-pane" id="view-matrix">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Eisenhower Prioritization Matrix</h1>
+              <p class="view-subtitle">Classify tasks by urgency and importance to eliminate procrastination.</p>
+            </div>
+          </div>
+          
+          <div class="matrix-grid-container">
+            <!-- Q1: Urgent & Important -->
+            <div class="matrix-quadrant q1-urgent-important" data-quadrant="1">
+              <div class="quadrant-header">
+                <div class="quadrant-title-container">
+                  <span class="quadrant-badge badge-red">Q1</span>
+                  <h3 class="quadrant-title">Do First</h3>
+                </div>
+                <span class="quadrant-subtitle">Urgent & Important (Do immediately)</span>
+              </div>
+              <div class="quadrant-body" id="matrix-q1-list">
+                <!-- Cards render here -->
+              </div>
+            </div>
+            
+            <!-- Q2: Important, Not Urgent -->
+            <div class="matrix-quadrant q2-important-nonurgent" data-quadrant="2">
+              <div class="quadrant-header">
+                <div class="quadrant-title-container">
+                  <span class="quadrant-badge badge-orange">Q2</span>
+                  <h3 class="quadrant-title">Schedule</h3>
+                </div>
+                <span class="quadrant-subtitle">Important, Not Urgent (Plan deadlines)</span>
+              </div>
+              <div class="quadrant-body" id="matrix-q2-list">
+                <!-- Cards render here -->
+              </div>
+            </div>
+            
+            <!-- Q3: Urgent, Not Important -->
+            <div class="matrix-quadrant q3-urgent-nonimportant" data-quadrant="3">
+              <div class="quadrant-header">
+                <div class="quadrant-title-container">
+                  <span class="quadrant-badge badge-blue">Q3</span>
+                  <h3 class="quadrant-title">Delegate / Automate</h3>
+                </div>
+                <span class="quadrant-subtitle">Urgent, Not Important (Do quickly or delegate)</span>
+              </div>
+              <div class="quadrant-body" id="matrix-q3-list">
+                <!-- Cards render here -->
+              </div>
+            </div>
+            
+            <!-- Q4: Not Urgent & Not Important -->
+            <div class="matrix-quadrant q4-nonurgent-nonimportant" data-quadrant="4">
+              <div class="quadrant-header">
+                <div class="quadrant-title-container">
+                  <span class="quadrant-badge badge-grey">Q4</span>
+                  <h3 class="quadrant-title">Eliminate</h3>
+                </div>
+                <span class="quadrant-subtitle">Not Urgent, Not Important (Drop or do last)</span>
+              </div>
+              <div class="quadrant-body" id="matrix-q4-list">
+                <!-- Cards render here -->
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- View: Calendar -->
+        <div class="view-pane" id="view-calendar">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Deadline Scheduler</h1>
+              <p class="view-subtitle">Visualize dates and plan focus sessions around upcoming milestones.</p>
+            </div>
+          </div>
+          
+          <div class="calendar-wrapper">
+            <div class="calendar-sidebar">
+              <div class="glass-card calendar-actions-card">
+                <h3>Selected Date</h3>
+                <div class="selected-date-display" id="calendar-selected-date-label">Select a day</div>
+                
+                <div class="selected-date-tasks-container">
+                  <h4>Tasks Due / Scheduled</h4>
+                  <div class="selected-date-tasks-list" id="calendar-day-tasks">
+                    <p class="text-muted text-center py-2">Select a date on the calendar grid to review tasks.</p>
+                  </div>
+                </div>
+                
+                <button class="btn btn-secondary w-full mt-4" id="calendar-add-task-btn" disabled>
+                  <i data-lucide="plus"></i>
+                  <span>Add Task for Date</span>
+                </button>
+              </div>
+            </div>
+            
+            <div class="calendar-main-grid glass-card">
+              <div class="calendar-header-controls">
+                <button class="btn-icon" id="cal-prev-month-btn">
+                  <i data-lucide="chevron-left"></i>
+                </button>
+                <h2 class="calendar-month-year" id="cal-month-year-title">June 2026</h2>
+                <button class="btn-icon" id="cal-next-month-btn">
+                  <i data-lucide="chevron-right"></i>
+                </button>
+              </div>
+              
+              <div class="calendar-days-header">
+                <div>Sun</div>
+                <div>Mon</div>
+                <div>Tue</div>
+                <div>Wed</div>
+                <div>Thu</div>
+                <div>Fri</div>
+                <div>Sat</div>
+              </div>
+              
+              <div class="calendar-grid-cells" id="calendar-cells-grid">
+                <!-- Calendar cells generated via JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- View: Analytics -->
+        <div class="view-pane" id="view-analytics">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Productivity Insights</h1>
+              <p class="view-subtitle">Track your focus flow and notice procrastination patterns before they become habits.</p>
+            </div>
+          </div>
+          
+          <div class="analytics-grid">
+            <!-- Focus Sessions Heatmap/Chart -->
+            <div class="glass-card chart-card large">
+              <div class="card-header">
+                <h2 class="card-title"><i data-lucide="clock" class="title-icon color-violet"></i>Focus Hours per Day</h2>
+              </div>
+              <div class="card-body">
+                <div class="chart-container">
+                  <canvas id="chart-focus-hours"></canvas>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Procrastination Warnings & Close Calls -->
+            <div class="glass-card chart-card">
+              <div class="card-header">
+                <h2 class="card-title"><i data-lucide="alert-circle" class="title-icon color-red"></i>Last-Minute Completion Index</h2>
+              </div>
+              <div class="card-body flex-col justify-between">
+                <div class="chart-container-donut">
+                  <canvas id="chart-procrastination-donut"></canvas>
+                </div>
+                <div class="procrastination-index-text mt-4">
+                  <div class="index-score" id="procrastination-score-display">0%</div>
+                  <p class="index-description" id="procrastination-desc-display">Tasks completed within 12 hours of deadline.</p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Task Categories Distribution -->
+            <div class="glass-card chart-card">
+              <div class="card-header">
+                <h2 class="card-title"><i data-lucide="pie-chart" class="title-icon color-cyan"></i>Task Importance Distribution</h2>
+              </div>
+              <div class="card-body">
+                <div class="chart-container-donut">
+                  <canvas id="chart-categories-pie"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+      </section>
+    </main>
+  </div>
+  
+  <!-- Task Edit / Add Dialog Modal (Glassmorphic Modal Overlay) -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal-card glass-modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Create New Task</h2>
+        <button class="btn-icon" id="modal-close-btn" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="task-form">
+        <input type="hidden" id="task-form-id">
+        <div class="form-group">
+          <label for="task-title">Task Title *</label>
+          <input type="text" id="task-title" required placeholder="What needs to be done?">
+        </div>
+        <div class="form-group">
+          <label for="task-desc">Description</label>
+          <textarea id="task-desc" rows="3" placeholder="Add some context or subtasks..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-6">
+            <label for="task-due-date">Due Date</label>
+            <input type="date" id="task-due-date">
+          </div>
+          <div class="form-group col-6">
+            <label for="task-due-time">Due Time</label>
+            <input type="time" id="task-due-time">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-6">
+            <label for="task-importance">Importance</label>
+            <select id="task-importance">
+              <option value="important">Important</option>
+              <option value="not-important">Not Important</option>
+            </select>
+          </div>
+          <div class="form-group col-6">
+            <label for="task-urgency">Urgency</label>
+            <select id="task-urgency">
+              <option value="urgent">Urgent</option>
+              <option value="not-urgent">Not Urgent</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-6">
+            <label for="task-status">Status</label>
+            <select id="task-status">
+              <option value="todo">To Do</option>
+              <option value="in-progress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+          <div class="form-group col-6">
+            <label for="task-estimate">Estimated Pomodoros</label>
+            <input type="number" id="task-estimate" min="1" max="12" value="1">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="task-delete-btn" style="display: none;">Delete Task</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn btn-text" id="task-cancel-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="task-submit-btn">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  
+  <!-- Audio Alert Elements -->
+  <audio id="audio-ticking" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-84.wav" preload="auto" loop></audio>
+  <audio id="audio-alarm" src="https://assets.mixkit.co/active_storage/sfx/911/911-84.wav" preload="auto"></audio>
+  <audio id="audio-click" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-84.wav" preload="auto"></audio>
+  
+  <!-- Application JS Code modules -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
